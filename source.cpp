@@ -34,7 +34,7 @@ bool loadOBJ(const char* path) {
     ifstream file(path);
     if (!file.is_open()) return false;
 
-    std::string line;
+    string line;
     while (getline(file, line)) {
         istringstream iss(line);
         string type;
@@ -104,7 +104,84 @@ void reshape(int w, int h) {
     gluPerspective(45.0f, (float)w / h, 0.1f, 100.0f);
     glMatrixMode(GL_MODELVIEW);
 }
+// Hàm vẽ một bụi cỏ
+void drawGrass(float x, float y, float z) {
+    glPushMatrix(); // Lưu lại vị trí hệ tọa độ hiện tại
+    glTranslatef(x, y, z); // Dời cọ vẽ đến vị trí bạn muốn trồng cỏ
 
+    glColor3f(0.2f, 0.8f, 0.2f); // Màu xanh cỏ non non
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+    glBegin(GL_TRIANGLES);
+    // Lá cỏ 1 (Nghiêng sang trái)
+    glVertex3f(-0.1f, 0.0f, 0.0f); // Góc gốc trái
+    glVertex3f(0.1f, 0.0f, 0.0f); // Góc gốc phải
+    glVertex3f(-0.3f, 0.8f, 0.0f); // Đỉnh nhọn nghiêng trái
+
+    // Lá cỏ 2 (Đứng thẳng ở giữa)
+    glVertex3f(-0.1f, 0.0f, 0.0f);
+    glVertex3f(0.1f, 0.0f, 0.0f);
+    glVertex3f(0.0f, 1.0f, 0.1f); // Đỉnh nhọn vươn cao
+
+    // Lá cỏ 3 (Nghiêng sang phải)
+    glVertex3f(-0.1f, 0.0f, 0.0f);
+    glVertex3f(0.1f, 0.0f, 0.0f);
+    glVertex3f(0.3f, 0.7f, -0.1f);
+    glEnd();
+
+    glPopMatrix(); // Trả hệ tọa độ về như cũ để không làm lệch các vật khác
+}
+
+// Hàm vẽ một cây thông
+void drawTree(float x, float y, float z) {
+    glPushMatrix();
+    glTranslatef(x, y, z); // Dời cọ vẽ đến vị trí trồng cây
+
+    // 1. VẼ THÂN CÂY (Dùng GL_QUADS tạo thân hình chữ nhật)
+    glColor3f(0.4f, 0.2f, 0.1f); // Màu nâu gỗ
+    glBegin(GL_QUADS);
+    // Mặt trước của thân cây
+    glVertex3f(-0.2f, 0.0f, 0.2f); // Dưới trái
+    glVertex3f(0.2f, 0.0f, 0.2f); // Dưới phải
+    glVertex3f(0.2f, 1.0f, 0.2f); // Trên phải
+    glVertex3f(-0.2f, 1.0f, 0.2f); // Trên trái
+
+    // Để cây có tính 3D cơ bản, vẽ thêm 1 mặt chéo chữ X
+    glVertex3f(0.0f, 0.0f, -0.2f);
+    glVertex3f(0.0f, 0.0f, 0.4f);
+    glVertex3f(0.0f, 1.0f, 0.4f);
+    glVertex3f(0.0f, 1.0f, -0.2f);
+    glEnd();
+
+    // 2. VẼ TÁN CÂY (Dùng GL_TRIANGLES tạo khối chóp 4 mặt)
+    glColor3f(0.1f, 0.5f, 0.1f); // Màu xanh lá đậm
+    glBegin(GL_TRIANGLES);
+    // Đỉnh chóp chung cho cả 4 mặt nằm ở độ cao Y = 3.5
+    // Đáy chóp nằm ở độ cao Y = 0.5 (Trùm lên thân cây một chút)
+
+    // Mặt chóp phía trước
+    glVertex3f(-1.0f, 0.5f, 1.0f);
+    glVertex3f(1.0f, 0.5f, 1.0f);
+    glVertex3f(0.0f, 3.5f, 0.0f);
+
+    // Mặt chóp bên phải
+    glVertex3f(1.0f, 0.5f, 1.0f);
+    glVertex3f(1.0f, 0.5f, -1.0f);
+    glVertex3f(0.0f, 3.5f, 0.0f);
+
+    // Mặt chóp phía sau
+    glVertex3f(1.0f, 0.5f, -1.0f);
+    glVertex3f(-1.0f, 0.5f, -1.0f);
+    glVertex3f(0.0f, 3.5f, 0.0f);
+
+    // Mặt chóp bên trái
+    glVertex3f(-1.0f, 0.5f, -1.0f);
+    glVertex3f(-1.0f, 0.5f, 1.0f);
+    glVertex3f(0.0f, 3.5f, 0.0f);
+    glEnd();
+
+    glPopMatrix();
+}
 // Hàm vẽ chính
 void display() {
     // Nền xanh da trời nhạt
@@ -120,6 +197,36 @@ void display() {
     // TẠO GÓC NHÌN ĐẸP: Xoay con sói nghiêng 45 độ để thấy rõ toàn thân
     glRotatef(rotX, 1.0f, 0.0f, 0.0f); // Rotate around X-axis
     glRotatef(rotY, 0.0f, 1.0f, 0.0f); // Rotate around Y-axis
+
+
+    // ==========================================
+    // VẼ MẶT PHẲNG MẶT ĐẤT (GROUND PLANE)
+    // ==========================================
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    glColor3f(0.4f, 0.6f, 0.4f); // Chọn màu xanh lá úa (hoặc xám tùy thích)
+
+    glBegin(GL_QUADS); // Lệnh bắt đầu vẽ tứ giác
+    // 4 đỉnh của mặt đất nằm trên mặt phẳng ngang
+    // Đặt ở độ cao Y = -2.5f để chạm đúng chân con sói
+    glVertex3f(-10.0f, -1.7f, -10.0f); // Góc trái - phía sau
+    glVertex3f(-10.0f, -1.7f, 10.0f); // Góc trái - phía trước
+    glVertex3f(10.0f, -1.7f, 10.0f); // Góc phải - phía trước
+    glVertex3f(10.0f, -1.7f, -10.0f); // Góc phải - phía sau
+    glEnd();
+
+
+    // ... (Code vẽ mặt đất GL_QUADS cũ của bạn nằm ở đây) ...
+
+    // Trồng một cái cây ở bên trái con sói (Tọa độ X = -4.0, độ cao chạm đất Y = -1.7)
+    drawTree(-4.0f, -1.7f, -3.0f);
+
+    // Trồng thêm một cây xa xa phía sau bên phải
+    drawTree(5.0f, -1.7f, -6.0f);
+
+    // Trồng vài bụi cỏ điểm xuyết xung quanh
+    drawGrass(2.0f, -1.7f, 3.0f);
+    drawGrass(-3.0f, -1.7f, 4.0f);
+    drawGrass(-5.0f, -1.7f, -2.0f);
 
     // ==========================================
     // BƯỚC 1: TÔ ĐẶC MÔ HÌNH (Màu xám lông sói)
